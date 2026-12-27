@@ -194,12 +194,12 @@ export default function AuthCard({ onDone, onBanned }: { onDone: (user: Account)
             <b>Langkah 3 · Persetujuan</b>
             <div className="data-disclosure">
               <b>Persyaratan :</b>
-              <span>Tidak boleh verbal, berkata kasar dan menunjukan hal berbau seksual dan 18+</span>
-              <span>Tolong ikuti <b>tidak</b>peraturan demi keamanan bersama dan anda sendiri.</span>
+              <span>Tidak Boleh Verbal, Berkata Kasar Dan Menunjukan Hal Berbau Seksual Dan 18+</span>
+              <span>Tolong Ikuti <b>Peraturan</b> Demi Keamanan Bersama Dan Anda Sendiri.</span>
             </div>
             <label className="consent-check">
               <input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} />
-              <span>Saya setuju data di atas dikirim ke admin.</span>
+              <span>Saya Setuju Dengan Peraturan&Lanjut.</span>
             </label>
           </div>
         </div>
