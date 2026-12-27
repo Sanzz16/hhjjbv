@@ -48,8 +48,6 @@ export function envStatus(): EnvStatus[] {
     ["TELEGRAM_CHAT_ID", ["TELEGRAM_CHAT_ID"]],
     ["DEVELOPER_USERNAME", ["DEVELOPER_USERNAME"]],
     ["DEVELOPER_PASSWORD", ["DEVELOPER_PASSWORD"]],
-    ["OPENROUTER_API_KEY", ["OPENROUTER_API_KEY"]],
-    ["OPENROUTER_IMAGE_MODEL", ["OPENROUTER_IMAGE_MODEL"]],
     ["NEXT_PUBLIC_TURN_URL", ["NEXT_PUBLIC_TURN_URL", "TURN_URL"]]
   ];
   return checks.map(([name, aliases]) => {

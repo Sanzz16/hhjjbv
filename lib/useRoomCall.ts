@@ -199,6 +199,7 @@ export function useRoomCall() {
   const pendingCandidatesRef = useRef<RTCIceCandidateInit[]>([]);
   const remoteDescSetRef = useRef(false);
   const dataSaverRef = useRef(false);
+  const flippingRef = useRef(false);
 
   const sendSignal = useCallback((payload: Record<string, unknown>) => {
     if (!channelRef.current) return;
@@ -649,36 +650,54 @@ export function useRoomCall() {
    */
   const flipCamera = useCallback(async () => {
     if (watchingRef.current || !camStreamRef.current) return;
+    if (sharing) { setStatus("Matikan berbagi layar dulu untuk ganti kamera."); return; }
+    if (flippingRef.current) return;
+    flippingRef.current = true;
     const next: "user" | "environment" = facingRef.current === "user" ? "environment" : "user";
     try {
       const preset = dataSaverRef.current ? QUALITY_SAVER : QUALITY_NORMAL;
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: next, width: { ideal: preset.width }, height: { ideal: preset.height }, frameRate: { ideal: preset.frameRate } },
-        audio: false
-      });
+      // Exact facingMode first; some browsers/devices only honour it as an
+      // ideal constraint, so retry looser before giving up.
+      let stream: MediaStream | null = null;
+      let lastError: unknown = null;
+      const attempts: MediaTrackConstraints[] = [
+        { facingMode: { exact: next }, width: { ideal: preset.width }, height: { ideal: preset.height }, frameRate: { ideal: preset.frameRate } },
+        { facingMode: next, width: { ideal: preset.width }, height: { ideal: preset.height }, frameRate: { ideal: preset.frameRate } },
+        { facingMode: next }
+      ];
+      for (const video of attempts) {
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({ video, audio: false });
+          break;
+        } catch (err) {
+          lastError = err;
+        }
+      }
+      if (!stream) throw lastError ?? new Error("Kamera tidak tersedia.");
       const newTrack = stream.getVideoTracks()[0];
       if (!newTrack) { stream.getTracks().forEach(t => t.stop()); return; }
       const oldTrack = camStreamRef.current.getVideoTracks()[0];
-      // Rebuild the camera stream: keep the mic track, swap the video track.
-      const combined = new MediaStream([
-        ...camStreamRef.current.getAudioTracks(),
-        newTrack
-      ]);
-      camStreamRef.current = combined;
+      // Swap the video track inside the existing camera stream (keep mic).
+      for (const t of camStreamRef.current.getVideoTracks()) camStreamRef.current.removeTrack(t);
+      camStreamRef.current.addTrack(newTrack);
       outgoingVideoTrackRef.current = newTrack;
       facingRef.current = next;
       setFacingMode(next);
-      setLocalStream(combined);
+      // Re-attach preview: a new MediaStream object forces the <video> to reload.
+      setLocalStream(new MediaStream(camStreamRef.current.getTracks()));
       if (oldTrack && oldTrack !== newTrack) {
-        if (!sharing) {
-          const sender = pcRef.current?.getSenders().find(sd => sd.track?.kind === "video");
-          if (sender) { try { await sender.replaceTrack(newTrack); } catch {} }
-        }
+        // Send the raw new camera track. If a virtual background is active,
+        // page.tsx re-applies its processed track right after localStream
+        // changes, so the peer ends up with the flipped camera either way.
+        const sender = pcRef.current?.getSenders().find(sd => sd.track?.kind === "video");
+        if (sender) { try { await sender.replaceTrack(newTrack); } catch {} }
         oldTrack.stop();
       }
       setStatus(next === "environment" ? "Kamera belakang aktif." : "Kamera depan aktif.");
     } catch {
       setStatus("Kamera lawan tidak tersedia di perangkat ini.");
+    } finally {
+      flippingRef.current = false;
     }
   }, [sharing]);
 

@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 // missing and which variable name supplied the value.
 export async function GET() {
   const vars = envStatus();
-  const missing = vars.filter(v => !v.present && !v.name.startsWith("NEXT_PUBLIC_TURN") && v.name !== "OPENROUTER_IMAGE_MODEL").map(v => v.name);
+  const missing = vars.filter(v => !v.present && !v.name.startsWith("NEXT_PUBLIC_TURN")).map(v => v.name);
   return NextResponse.json(
     { ok: missing.length === 0, missing, vars },
     { headers: { "cache-control": "no-store" } }

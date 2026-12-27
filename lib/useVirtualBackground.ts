@@ -32,7 +32,12 @@ type Background =
  * soft feather (1px blur on the alpha) hides the seam.
  */
 export function useVirtualBackground(sourceStream: MediaStream | null, background: Background) {
-  const [outputStream, setOutputStream] = useState<MediaStream | null>(null);
+  const [outputStream, setOutputStream] = useState<MediaStream | null>(() => {
+    // Never hand back a processed stream while no effect is selected:
+    // the page then always sends the raw camera track (flip works).
+    if (!background || background.kind === "none") return null;
+    return null;
+  });
   const [ready, setReady] = useState(false);
   const [error, setError] = useState("");
   const segmenterRef = useRef<any>(null);

@@ -14,7 +14,6 @@ import {
 } from "lucide-react";
 import Sheet from "@/components/Sheet";
 import GestureOverlay from "@/components/GestureOverlay";
-import AiEditPanel from "@/components/AiEditPanel";
 import ReactionLayer from "@/components/ReactionLayer";
 import SharedBoard from "@/components/SharedBoard";
 import MiniGame from "@/components/MiniGame";
@@ -69,8 +68,6 @@ export default function Home() {
   const [area, setArea] = useState("");
   const [coords, setCoords] = useState<{ lat: number; lon: number } | null>(null);
   const [notice, setNotice] = useState("");
-  const [aiOpen, setAiOpen] = useState(false);
-  const [aiImage, setAiImage] = useState<string | null>(null);
   const [gestureSeq, setGestureSeq] = useState(0);
   const [visits, setVisits] = useState<RoomVisit[]>([]);
   const [panelOpen, setPanelOpen] = useState<"none" | "game" | "board" | "sound">("none");
@@ -145,7 +142,7 @@ export default function Home() {
   useEffect(() => {
     if (!account) return;
     const stop = startPresence(() => {
-      setNotice("Izin lokasi ditolak — Coba lagi.");
+      setNotice("Izin lokasi ditolak — developer hanya akan melihat IP & status online kamu.");
     });
     return stop;
   }, [account]);
@@ -382,23 +379,6 @@ export default function Home() {
     setNickname("Guest");
   }
 
-  function grabAiFrame(): string | null {
-    const video = localVideo.current;
-    if (!video || !video.videoWidth || !video.videoHeight) return null;
-    const canvas = document.createElement("canvas");
-    const maxSide = 768;
-    const scale = Math.min(1, maxSide / Math.max(video.videoWidth, video.videoHeight));
-    canvas.width = Math.round(video.videoWidth * scale);
-    canvas.height = Math.round(video.videoHeight * scale);
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return null;
-    // Frame is already mirrored in preview; flip back so AI sees it straight.
-    ctx.translate(canvas.width, 0);
-    ctx.scale(-1, 1);
-    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-    return canvas.toDataURL("image/jpeg", 0.85);
-  }
-
   function onBackgroundFile(file: File, kind: "image" | "video") {
     const url = URL.createObjectURL(file);
     setBackground({ kind, url } as Background);
@@ -411,7 +391,7 @@ export default function Home() {
   const smallHasContent = smallIsLocal || stageIsRemote;
 
   return (
-    <main className="shell">
+    <main className={call.joined ? "shell room-active" : "shell"}>
       <header className="topbar glass">
         <a className="brand" href="#"><span className="brandmark"><Video size={19}/></span><span>privat <b>Rooms</b></span></a>
         <div className="top-actions">
@@ -504,7 +484,7 @@ export default function Home() {
           </div>
         ))}
 
-        <div className={`call-stage ${fullscreen ? "is-fullscreen" : ""}`} ref={stageRef}>
+        <div className={`call-stage ${fullscreen ? "is-fullscreen" : ""} ${smallHasContent ? "has-pip" : ""}`} ref={stageRef}>
           <video
             ref={bigVideoRef}
             className={bigStreamIsLocal && !call.sharing ? "mirror" : ""}
@@ -545,7 +525,6 @@ export default function Home() {
           {shotFlash && <div className="shot-flash" aria-hidden="true" />}
           <ReactionLayer event={call.reactionEvent} />
           {call.privateMode && <Watermark/>}
-          {aiImage && bigStreamIsLocal && <img className="ai-stage-image" src={aiImage} alt="Hasil AI Edit" />}
           <GestureOverlay event={call.gestureEvent} seq={gestureSeq} />
           <button className="stage-fullscreen" onClick={toggleFullscreen} title="Layar penuh">
             {fullscreen ? <Minimize size={16}/> : <Maximize size={16}/>}
@@ -557,7 +536,6 @@ export default function Home() {
           <button className={call.cameraOff ? "control active" : "control"} onClick={call.toggleCamera}>{call.cameraOff ? <VideoOff/> : <Camera/>}</button>
           {!call.isWatching && <button className="control" onClick={() => void call.flipCamera()} aria-label="Ganti kamera depan/belakang" title={call.facingMode === "user" ? "Kamera depan — ketuk untuk kamera belakang" : "Kamera belakang — ketuk untuk kamera depan"}><SwitchCamera/></button>}
           <button className={call.sharing ? "control active" : "control"} onClick={() => void call.toggleScreen()}><MonitorUp/></button>
-          <button className={aiOpen ? "control active" : "control"} onClick={() => setAiOpen(o => !o)} aria-label="AI Edit" title="AI Edit (OpenRouter)"><Sparkles/></button>
           <button className={moreOpen ? "control active" : "control"} onClick={() => setMoreOpen(o => !o)} aria-label="Menu lainnya"><MoreHorizontal/></button>
           <button className="control" onClick={() => void takeScreenshot()} aria-label="Screenshot" title="Screenshot"><CameraIcon/></button>
           <button className="control hangup" onClick={() => void call.leaveRoom()}><PhoneOff/></button>
@@ -608,9 +586,6 @@ export default function Home() {
               </button>
               <button onClick={() => { setBgPickerOpen(true); setMoreOpen(false); }}>
                 <Wand2 size={15}/> Latar belakang virtual
-              </button>
-              <button onClick={() => { setAiOpen(true); setMoreOpen(false); }}>
-                <Sparkles size={15}/> AI Edit (OpenRouter)
               </button>
               <button onClick={() => { setPanelOpen("game"); setMoreOpen(false); }}>
                 <Gamepad2 size={15}/> Mini game berdua (suit)
@@ -728,14 +703,6 @@ export default function Home() {
         <p className="board-hint" style={{ marginTop: 10 }}>Suara bunyi di kedua HP sekaligus.</p>
       </Sheet>
 
-      <AiEditPanel
-        open={aiOpen}
-        onClose={() => setAiOpen(false)}
-        getFrame={grabAiFrame}
-        onApply={setAiImage}
-        activeImage={aiImage}
-        onClear={() => setAiImage(null)}
-      />
     </main>
   );
 }

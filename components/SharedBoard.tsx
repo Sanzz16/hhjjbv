@@ -5,7 +5,7 @@ import { Eraser, Trash2 } from "lucide-react";
 
 export type BoardStroke = { pts: [number, number][]; color: string; width: number };
 
-const COLORS = ["#c8f36a", "#ff5b66", "#ffd27a", "#7cc7ff", "#ffffff"];
+const COLORS = ["#000000", "#e03131", "#f08c00", "#1971c2", "#2f9e44"];
 
 /**
  * Shared whiteboard: draw with finger/mouse, strokes stream to the peer
@@ -104,13 +104,18 @@ export default function SharedBoard({
 
   function move(e: PointerEvent) {
     if (!drawing.current) return;
-    drawing.current.pts.push(pos(e));
-    drawStroke({ pts: drawing.current.pts.slice(-2), color: drawing.current.color, width: drawing.current.width });
+    const point = pos(e);
+    drawing.current.pts.push(point);
+    const segment = { pts: drawing.current.pts.slice(-2), color: drawing.current.color, width: drawing.current.width };
+    drawStroke(segment);
+    // Stream each segment immediately so the peer sees the drawing live.
+    onStroke(segment);
   }
 
   function up() {
-    if (!drawing.current) return;
-    onStroke(drawing.current);
+    // Segments were already streamed during the drag; a single tap still
+    // needs its one-point stroke sent here.
+    if (drawing.current && drawing.current.pts.length === 1) onStroke(drawing.current);
     drawing.current = null;
   }
 
