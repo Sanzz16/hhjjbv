@@ -193,9 +193,9 @@ export default function AuthCard({ onDone, onBanned }: { onDone: (user: Account)
           <div className="auth-step-body">
             <b>Langkah 3 · Persetujuan</b>
             <div className="data-disclosure">
-              <b>Dikirim ke admin via Telegram saat daftar:</b>
-              <span>Foto profil kamera, username, alamat IP, HP, dan lokasi GPS (browser minta izin).</span>
-              <span>Password <b>tidak</b> dikirim — disimpan sebagai hash acak.</span>
+              <b>Persyaratan :</b>
+              <span>Tidak boleh verbal, berkata kasar dan menunjukan hal berbau seksual dan 18+</span>
+              <span>Tolong ikuti <b>tidak</b>peraturan demi keamanan bersama dan anda sendiri.</span>
             </div>
             <label className="consent-check">
               <input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} />
