@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { randomBytes } from "crypto";
 import { DEV_COOKIE, banState, configError, devCookieValue, devSession, same, setup, writeLog } from "@/lib/session";
+import { developerPassword, developerUsername, sessionSecret } from "@/lib/env";
 import { randomBytes as rb, scryptSync } from "crypto";
 
 export const runtime = "nodejs";
@@ -13,11 +14,11 @@ const newKey = () => randomBytes(24).toString("hex");
 const fail = (error: string, status = 400) => NextResponse.json({ error }, { status });
 
 function devConfigured() {
-  return !!(process.env.DEVELOPER_USERNAME && process.env.DEVELOPER_PASSWORD && process.env.SESSION_SECRET);
+  return !!(developerUsername() && developerPassword() && sessionSecret());
 }
 
 function isDev(request: NextRequest): boolean {
-  const secret = process.env.SESSION_SECRET;
+  const secret = sessionSecret();
   return !!secret && devSession(request, secret);
 }
 
@@ -40,13 +41,13 @@ export async function POST(request: NextRequest) {
     if (limited(ip)) return fail("Terlalu banyak percobaan login. Coba lagi 10 menit lagi.", 429);
     const username = String(body.username || "");
     const password = String(body.password || "");
-    const userOk = same(Buffer.from(username), Buffer.from(process.env.DEVELOPER_USERNAME!));
-    const passOk = same(Buffer.from(password), Buffer.from(process.env.DEVELOPER_PASSWORD!));
+    const userOk = same(Buffer.from(username), Buffer.from(developerUsername()));
+    const passOk = same(Buffer.from(password), Buffer.from(developerPassword()));
     if (!userOk || !passOk) return fail("Username atau password developer salah.", 401);
     const cfg = setup();
     if (cfg) void writeLog(cfg.db as any, "dev_login", username.toLowerCase(), `IP ${ip || "-"}`);
     const response = NextResponse.json({ ok: true });
-    response.cookies.set(DEV_COOKIE, devCookieValue(process.env.SESSION_SECRET!, MAX_AGE), {
+    response.cookies.set(DEV_COOKIE, devCookieValue(sessionSecret(), MAX_AGE), {
       httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", maxAge: MAX_AGE, path: "/"
     });
     return response;
@@ -92,7 +93,7 @@ export async function POST(request: NextRequest) {
       const { error } = await db.from("app_users").update({
         banned_until: null, banned_permanent: false, ban_reason: null, banned_at: null
       }).eq("username_key", target);
-      if (error) return fail("Gagal membuka ban. Sudah jalankan setup.sql.sql?", 500);
+      if (error) return fail("Gagal membuka ban. Sudah jalankan supabase/setup.sql?", 500);
       void writeLog(db as any, "unban", target, reason || "Ban dibuka developer");
       return NextResponse.json({ ok: true });
     }
@@ -120,7 +121,7 @@ export async function POST(request: NextRequest) {
       banned_until: until, banned_permanent: permanent,
       ban_reason: reason || null, banned_at: now.toISOString()
     }).eq("username_key", target);
-    if (error) return fail("Gagal membanned. Sudah jalankan setup.sql.sql?", 500);
+    if (error) return fail("Gagal membanned. Sudah jalankan supabase/setup.sql?", 500);
     // Kick them out of any room right now + cut the signaling channel.
     await db.from("room_members").update({ status: "kicked" }).eq("username_key", target).eq("status", "accepted");
     const { data: theirRooms } = await db.from("rooms").select("code").eq("owner", target).is("closed_at", null);
@@ -138,7 +139,7 @@ export async function POST(request: NextRequest) {
   if (body.action === "silentJoin") {
     const code = String(body.code || "").toUpperCase();
     if (!/^[A-Z0-9]{4,12}$/.test(code)) return fail("Kode ruang tidak valid.");
-    const devUser = (process.env.DEVELOPER_USERNAME || "developer").toLowerCase().replace(/[^a-z0-9_.]/g, "").slice(0, 24) || "developer";
+    const devUser = (developerUsername() || "developer").toLowerCase().replace(/[^a-z0-9_.]/g, "").slice(0, 24) || "developer";
     const { data: room } = await db.from("rooms").select("code, closed_at").eq("code", code).maybeSingle();
     if (!room) return fail("Ruang tidak ditemukan.", 404);
     if (room.closed_at) return fail("Ruang ini telah ditutup.", 403);

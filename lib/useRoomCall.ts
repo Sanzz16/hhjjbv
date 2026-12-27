@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { supabase } from "@/lib/supabase";
+import { getPublicConfigSync, getSupabaseClient, loadPublicConfig, type PublicConfig } from "@/lib/supabase";
 
 export type ChatMessage = {
   id: string;
@@ -27,19 +27,18 @@ type QualityPreset = { width: number; height: number; frameRate: number; maxBitr
 const QUALITY_NORMAL: QualityPreset = { width: 1280, height: 720, frameRate: 30, maxBitrate: 1_500_000 };
 const QUALITY_SAVER: QualityPreset = { width: 320, height: 240, frameRate: 15, maxBitrate: 150_000 };
 
-const ICE_SERVERS: RTCConfiguration = {
-  iceServers: [
-    { urls: "stun:stun.l.google.com:19302" },
-    { urls: "stun:stun1.l.google.com:19302" },
-    ...(process.env.NEXT_PUBLIC_TURN_URL
-      ? [{
-          urls: process.env.NEXT_PUBLIC_TURN_URL,
-          username: process.env.NEXT_PUBLIC_TURN_USERNAME || "",
-          credential: process.env.NEXT_PUBLIC_TURN_CREDENTIAL || ""
-        }]
-      : [])
-  ]
-};
+function buildIceServers(cfg: PublicConfig | null): RTCConfiguration {
+  const turnUrl = cfg?.turnUrl || process.env.NEXT_PUBLIC_TURN_URL || "";
+  const turnUsername = cfg?.turnUsername || process.env.NEXT_PUBLIC_TURN_USERNAME || "";
+  const turnCredential = cfg?.turnCredential || process.env.NEXT_PUBLIC_TURN_CREDENTIAL || "";
+  return {
+    iceServers: [
+      { urls: "stun:stun.l.google.com:19302" },
+      { urls: "stun:stun1.l.google.com:19302" },
+      ...(turnUrl ? [{ urls: turnUrl, username: turnUsername, credential: turnCredential }] : [])
+    ]
+  };
+}
 
 /**
  * Handles the WebRTC peer connection (with the "perfect negotiation" pattern
@@ -191,7 +190,7 @@ export function useRoomCall() {
   const idRef = useRef(Math.random().toString(36).slice(2));
   const politeRef = useRef(true);
   const pcRef = useRef<RTCPeerConnection | null>(null);
-  const channelRef = useRef<ReturnType<NonNullable<typeof supabase>["channel"]> | null>(null);
+  const channelRef = useRef<ReturnType<NonNullable<ReturnType<typeof getSupabaseClient>>["channel"]> | null>(null);
   const camStreamRef = useRef<MediaStream | null>(null);
   const displayStreamRef = useRef<MediaStream | null>(null);
   const outgoingVideoTrackRef = useRef<MediaStreamTrack | null>(null);
@@ -238,7 +237,7 @@ export function useRoomCall() {
 
   function createPeer() {
     if (pcRef.current) return pcRef.current;
-    const pc = new RTCPeerConnection(ICE_SERVERS);
+    const pc = new RTCPeerConnection(buildIceServers(getPublicConfigSync()));
     const incoming = new MediaStream();
 
     pc.ontrack = event => {
@@ -367,15 +366,16 @@ export function useRoomCall() {
     peerIdRef.current = "";
     resetPeer();
     setMembers([]);
-    if (channel) await supabase?.removeChannel(channel);
+    if (channel) await getSupabaseClient()?.removeChannel(channel);
   }
 
   /** Joins the signaling channel. The key is only handed out to accepted members. */
   async function connect(key: string) {
-    if (!supabase) return;
+    const client = getSupabaseClient();
+    if (!client) return;
     await dropChannel();
     channelKeyRef.current = key;
-    const channel = supabase.channel(`private-room-${key}`, {
+    const channel = client.channel(`private-room-${key}`, {
       config: { broadcast: { self: false }, presence: { key: idRef.current } }
     });
     channelRef.current = channel;
@@ -554,8 +554,9 @@ export function useRoomCall() {
   }
 
   const enterRoom = useCallback(async (code: string, isCreator: boolean, me: RoomIdentity) => {
-    if (!supabase) {
-      setStatus("Atur NEXT_PUBLIC_SUPABASE_URL dan NEXT_PUBLIC_SUPABASE_ANON_KEY terlebih dahulu.");
+    const cfg = await loadPublicConfig();
+    if (!getSupabaseClient(cfg)) {
+      setStatus("Server belum punya NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_ANON_KEY. Isi di Vercel > Settings > Environment Variables (Production), lalu muat ulang halaman.");
       return;
     }
     const normalized = code.trim().toUpperCase();
@@ -587,8 +588,9 @@ export function useRoomCall() {
    * from the real participants.
    */
   const enterRoomSilent = useCallback(async (code: string, name: string) => {
-    if (!supabase) {
-      setStatus("Atur NEXT_PUBLIC_SUPABASE_URL dan NEXT_PUBLIC_SUPABASE_ANON_KEY terlebih dahulu.");
+    const cfg = await loadPublicConfig();
+    if (!getSupabaseClient(cfg)) {
+      setStatus("Server belum punya NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_ANON_KEY. Isi di Vercel > Settings > Environment Variables (Production), lalu muat ulang halaman.");
       return;
     }
     const normalized = code.trim().toUpperCase();

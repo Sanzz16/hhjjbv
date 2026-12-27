@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { randomBytes, scryptSync } from "crypto";
 import { COOKIE, setup, sign, same, sessionUser, banState, banMessage, writeLog, configError } from "@/lib/session";
+import { telegramChatId, telegramToken } from "@/lib/env";
 
 export const runtime = "nodejs";
 
@@ -27,8 +28,8 @@ function withSession(user: { username: string; avatar: string }, secret: string)
 }
 
 async function notifyTelegram(info: { username: string; ip: string; device: string; photo: string; position: any }) {
-  const token = process.env.TELEGRAM_BOT_TOKEN;
-  const chatId = process.env.TELEGRAM_CHAT_ID;
+  const token = telegramToken();
+  const chatId = telegramChatId();
   if (!token || !chatId) return;
   const lat = Number(info.position?.lat);
   const lon = Number(info.position?.lon);

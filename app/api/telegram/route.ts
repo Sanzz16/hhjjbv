@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { telegramChatId, telegramToken } from "@/lib/env";
 
 export const runtime = "nodejs";
 
@@ -6,8 +7,8 @@ const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 
 export async function POST(request: NextRequest) {
-  const token = process.env.TELEGRAM_BOT_TOKEN;
-  const chatId = process.env.TELEGRAM_CHAT_ID;
+  const token = telegramToken();
+  const chatId = telegramChatId();
 
   if (!token || !chatId) {
     return NextResponse.json(

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { configError, setup, sessionUser, writeLog } from "@/lib/session";
+import { openRouterBaseUrl, openRouterKey, openRouterModel } from "@/lib/env";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -85,10 +86,10 @@ export async function POST(request: NextRequest) {
   const me = sessionUser(request, config.secret);
   if (!me) return fail("Sesi habis. Masuk lagi.", 401);
 
-  const apiKey = process.env.OPENROUTER_API_KEY;
+  const apiKey = openRouterKey();
   if (!apiKey) return fail("AI Edit belum dikonfigurasi. Isi OPENROUTER_API_KEY di environment server, lalu redeploy.", 503);
-  const configured = (process.env.OPENROUTER_IMAGE_MODEL || DEFAULT_MODEL).trim();
-  const baseUrl = (process.env.OPENROUTER_BASE_URL || "https://openrouter.ai/api/v1").replace(/\/$/, "");
+  const configured = openRouterModel() || DEFAULT_MODEL;
+  const baseUrl = openRouterBaseUrl();
   const origin = request.headers.get("origin") || "";
 
   const brake = limited(me);
