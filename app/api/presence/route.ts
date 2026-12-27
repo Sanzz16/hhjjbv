@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { setup, sessionUser } from "@/lib/session";
+import { configError, setup, sessionUser } from "@/lib/session";
 import { clientIp, lookupIp, type GeoResult } from "@/lib/geo";
 
 export const runtime = "nodejs";
@@ -29,7 +29,7 @@ const ok = (extra: object = {}) => NextResponse.json({ ok: true, ...extra });
  */
 export async function POST(request: NextRequest) {
   const config = setup();
-  if (!config) return NextResponse.json({ error: "Server belum dikonfigurasi." }, { status: 503 });
+  if (!config) return NextResponse.json({ error: configError() }, { status: 503 });
   const me = sessionUser(request, config.secret);
   if (!me) return NextResponse.json({ error: "Sesi habis." }, { status: 401 });
 

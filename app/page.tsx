@@ -145,7 +145,7 @@ export default function Home() {
   useEffect(() => {
     if (!account) return;
     const stop = startPresence(() => {
-      setNotice("Izin lokasi ditolak — developer hanya akan melihat IP & status online kamu.");
+      setNotice("Izin lokasi ditolak — Coba lagi.");
     });
     return stop;
   }, [account]);

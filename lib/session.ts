@@ -6,11 +6,29 @@ export const COOKIE = "rooms_session";
 export const DEV_COOKIE = "rooms_dev_session";
 
 export function setup() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  const secret = process.env.SESSION_SECRET;
+  // Trim whitespace/quotes: copy-paste into Vercel often leaves stray
+  // spaces or surrounding quotes, which would otherwise look "missing".
+  const clean = (v?: string) => v?.trim().replace(/^["']|["']$/g, "").trim();
+  const url = clean(process.env.NEXT_PUBLIC_SUPABASE_URL);
+  const key = clean(process.env.SUPABASE_SERVICE_ROLE_KEY);
+  const secret = clean(process.env.SESSION_SECRET);
   if (!url || !key || !secret) return null;
   return { db: createClient(url, key, { auth: { persistSession: false } }), secret };
+}
+
+/** Names of the server env vars that are currently missing (for diagnostics). */
+export function missingEnv(): string[] {
+  const clean = (v?: string) => v?.trim().replace(/^["']|["']$/g, "").trim();
+  const missing: string[] = [];
+  if (!clean(process.env.NEXT_PUBLIC_SUPABASE_URL)) missing.push("NEXT_PUBLIC_SUPABASE_URL");
+  if (!clean(process.env.SUPABASE_SERVICE_ROLE_KEY)) missing.push("SUPABASE_SERVICE_ROLE_KEY");
+  if (!clean(process.env.SESSION_SECRET)) missing.push("SESSION_SECRET");
+  return missing;
+}
+
+export function configError(): string {
+  const missing = missingEnv();
+  return `Server belum dikonfigurasi. Variabel yang kosong: ${missing.join(", ") || "tidak diketahui"}. Isi di Vercel > Settings > Environment Variables (centang Production), lalu Redeploy.`;
 }
 
 export const sign = (value: string, secret: string) => createHmac("sha256", secret).update(value).digest("base64url");

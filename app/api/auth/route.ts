@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { randomBytes, scryptSync } from "crypto";
-import { COOKIE, setup, sign, same, sessionUser, banState, banMessage, writeLog } from "@/lib/session";
+import { COOKIE, setup, sign, same, sessionUser, banState, banMessage, writeLog, configError } from "@/lib/session";
 
 export const runtime = "nodejs";
 
@@ -73,7 +73,7 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   const config = setup();
-  if (!config) return fail("Akun belum dikonfigurasi. Isi SUPABASE_SERVICE_ROLE_KEY dan SESSION_SECRET di server.", 503);
+  if (!config) return fail(configError(), 503);
   const ip = (request.headers.get("x-forwarded-for")?.split(",")[0] || request.headers.get("x-real-ip") || "").trim();
   if (limited(ip)) return fail("Terlalu banyak percobaan. Coba lagi 10 menit lagi.", 429);
 

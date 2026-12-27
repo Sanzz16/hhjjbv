@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { setup, sessionUser, writeLog } from "@/lib/session";
+import { configError, setup, sessionUser, writeLog } from "@/lib/session";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -81,7 +81,7 @@ async function callImagesApi(
 
 export async function POST(request: NextRequest) {
   const config = setup();
-  if (!config) return fail("Server belum dikonfigurasi.", 503);
+  if (!config) return fail(configError(), 503);
   const me = sessionUser(request, config.secret);
   if (!me) return fail("Sesi habis. Masuk lagi.", 401);
 

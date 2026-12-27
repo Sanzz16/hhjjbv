@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { randomBytes } from "crypto";
-import { DEV_COOKIE, banState, devCookieValue, devSession, same, setup, writeLog } from "@/lib/session";
+import { DEV_COOKIE, banState, configError, devCookieValue, devSession, same, setup, writeLog } from "@/lib/session";
 import { randomBytes as rb, scryptSync } from "crypto";
 
 export const runtime = "nodejs";
@@ -55,7 +55,7 @@ export async function POST(request: NextRequest) {
   // Everything below needs a valid developer session.
   if (!isDev(request)) return fail("Sesi developer tidak valid. Login dulu di halaman developer.", 401);
   const config = setup();
-  if (!config) return fail("Server belum dikonfigurasi (SUPABASE_SERVICE_ROLE_KEY / SESSION_SECRET).", 503);
+  if (!config) return fail(configError(), 503);
   const db = config.db;
 
   async function closeRoom(code: string) {
@@ -186,7 +186,7 @@ export async function DELETE() {
 export async function GET(request: NextRequest) {
   if (!isDev(request)) return fail("Sesi developer tidak valid. Login dulu di halaman developer.", 401);
   const config = setup();
-  if (!config) return fail("Server belum dikonfigurasi (SUPABASE_SERVICE_ROLE_KEY / SESSION_SECRET).", 503);
+  if (!config) return fail(configError(), 503);
   const db = config.db;
   const now = Date.now();
 

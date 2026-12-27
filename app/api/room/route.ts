@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { randomBytes } from "crypto";
-import { banMessage, banState, devSession, setup, sessionUser } from "@/lib/session";
+import { banMessage, banState, configError, devSession, setup, sessionUser } from "@/lib/session";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -12,7 +12,7 @@ const activeSince = () => new Date(Date.now() - ACTIVE_MS).toISOString();
 
 async function context(request: NextRequest, code: string) {
   const config = setup();
-  if (!config) return { error: fail("Server belum dikonfigurasi (SUPABASE_SERVICE_ROLE_KEY / SESSION_SECRET).", 503) };
+  if (!config) return { error: fail(configError(), 503) };
   const me = sessionUser(request, config.secret);
   if (!me) return { error: fail("Sesi habis. Masuk lagi.", 401) };
   if (!/^[A-Z0-9]{4,12}$/.test(code)) return { error: fail("Kode ruang tidak valid.") };
@@ -67,7 +67,7 @@ export async function GET(request: NextRequest) {
   // so they never appear here either.
   if (request.nextUrl.searchParams.get("action") === "history") {
     const config = setup();
-    if (!config) return fail("Server belum dikonfigurasi (SUPABASE_SERVICE_ROLE_KEY / SESSION_SECRET).", 503);
+    if (!config) return fail(configError(), 503);
     const me = sessionUser(request, config.secret);
     if (!me) return fail("Sesi habis. Masuk lagi.", 401);
     const db = config.db;

@@ -73,7 +73,7 @@ export default function AiEditPanel({ open, onClose, getFrame, onApply, activeIm
       <section className="consent-modal glass ai-panel" role="dialog" aria-modal="true" aria-labelledby="ai-title">
         <button className="close" onClick={onClose} aria-label="Tutup"><X /></button>
         <div className="card-icon"><Sparkles size={22} /></div>
-        <div className="eyebrow">AI EDIT</div>
+        <div className="eyebrow">AI</div>
         <h2 id="ai-title">Edit tampilanmu dengan AI.</h2>
         <p className="modal-intro">Frame kameramu dikirim ke server lalu diedit model gambar. Hasilnya langsung tampil di layar panggilan.</p>
 
@@ -102,7 +102,7 @@ export default function AiEditPanel({ open, onClose, getFrame, onApply, activeIm
         {activeImage && <button type="button" className="text-button" onClick={onClear}>Hapus hasil AI (kembali ke kamera asli)</button>}
         {error && <p className="inline-error">{error}</p>}
         {model && <p className="small-legal">Model: {model}</p>}
-        <p className="small-legal">Edit AI Di Batasi Gunakan seperlunya.</p>
+        <p className="small-legal">Edit AI. Gunakan seperlunya.</p>
       </section>
     </div>
   );
